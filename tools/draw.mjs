@@ -42,7 +42,7 @@ function gradient(n,s,radial=false) {
 function line(x,y,X,Y,c,width=1) {
   return `<path fill="none" stroke="#${c}" stroke-width="${width}" d="M${x} ${y}L${X} ${Y}"/>`;
 }
-function paint(night) {
+function paint(night, moving) {
  const pick=(a,b)=>night?a:b;
  const rand=dice(7201);
  let defs='',scene='';
@@ -372,7 +372,6 @@ function paint(night) {
  }
  const styles=`<style>
  #train{transform:translateX(211px)}
- @media (prefers-reduced-motion:no-preference){
  #train{animation:arrive 24s linear infinite}
  @keyframes arrive{
  0%{transform:translateX(271px);animation-timing-function:cubic-bezier(.33,.62,.64,1)}
@@ -390,9 +389,9 @@ function paint(night) {
  .steam{animation:rise 5.5s linear infinite;transform-origin:113px 45px}
  .s2{animation-delay:-1.85s}.s3{animation-delay:-3.7s}
  @keyframes rise{0%{opacity:0;transform:scale(.5)}22%{opacity:.7}100%{opacity:0;transform:translate(-23px,-48px) scale(1.9)}}
- }
  </style>`;
- defs+=styles;
+ // Decide motion in <picture>. An embedded SVG may inherit a different media preference.
+ defs+=moving ? styles : '<style>#train{transform:translateX(211px)}</style>';
 
  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="432" viewBox="0 0 560 216" shape-rendering="crispEdges" role="img" aria-labelledby="title">
 <title id="title">weiwei · ${night?'雪夜':'晨雪'}列车</title>
@@ -402,5 +401,8 @@ ${scene}
 </svg>\n`;
 }
 mkdirSync('art',{recursive:true});
-for(const tag of ['night','dawn'])writeFileSync('art/'+tag+'.svg',paint(tag==='night'));
+for(const tag of ['night','dawn']){
+  writeFileSync('art/'+tag+'.svg',paint(tag==='night',false));
+  writeFileSync('art/'+tag+'-train.svg',paint(tag==='night',true));
+}
 console.log(ids.length+' stars');
