@@ -1,0 +1,36 @@
+name: Update the station sky
+
+on:
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: station-sky
+  cancel-in-progress: false
+
+jobs:
+  draw:
+    if: github.repository == 'weixiaobing1/weixiaobing1' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Look up merged contributions and draw both skies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/draw.mjs --refresh
+      - name: Commit new stars only
+        run: |
+          if git diff --quiet -- tools/pulls.json; then
+            echo "No new stars."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- tools/pulls.json art/dawn.svg art/night.svg
+          git commit -m 'Light up new stars over weiwei station'
+          git push origin HEAD:main
